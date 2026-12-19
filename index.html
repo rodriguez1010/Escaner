@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escáner de precios</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f2f4f7; }
+  h1 { font-size: 20px; text-align: center; margin: 4px 0 10px; }
+  #lector { width: 100%; max-width: 420px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 12px; padding: 14px; margin: 12px auto; max-width: 420px; text-align: center; }
+  .nombre { font-size: 24px; font-weight: bold; margin: 8px 0; }
+  .precio { font-size: 34px; font-weight: bold; color: #0a7d2c; margin: 6px 0; }
+  .precio small { display: block; font-size: 14px; color: #555; font-weight: normal; }
+  img { max-width: 160px; max-height: 160px; border-radius: 8px; }
+  input { width: 90%; padding: 12px; margin: 5px 0; font-size: 18px; border: 1px solid #aaa; border-radius: 8px; }
+  button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 10px; background: #1a56db; color: #fff; }
+  .gris { background: #666; }
+  #aviso { color: #b00020; text-align: center; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Escáner de precios</h1>
+<div id="lector"></div>
+<div id="aviso"></div>
+<div class="card">
+  <input id="codigoManual" inputmode="numeric" placeholder="O escribe el código aquí">
+  <button onclick="buscar(document.getElementById('codigoManual').value.trim())">Buscar</button>
+</div>
+<div id="resultado"></div>
+
+<script>
+// Reemplaza con la URL de tu Apps Script (termina en /exec)
+const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzvEIvlB-ZFcIiCs23qFGfvah29cjxKiPravRaZ057QkSykBrMk6cXnghfBTDfpl4Lr/exec';
+
+const res = document.getElementById('resultado');
+const aviso = document.getElementById('aviso');
+let ocupado = false;
+let cache = {};
+try { cache = JSON.parse(localStorage.getItem('productos_v1') || '{}'); } catch (e) {}
+
+function guardarCache() { try { localStorage.setItem('productos_v1', JSON.stringify(cache)); } catch (e) {} }
+function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+
+// Bajar TODOS los productos de la hoja en segundo plano (la próxima vez todo es instantáneo)
+const cargando = fetch(URL_SCRIPT + '?accion=todos')
+  .then(r => r.json())
+  .then(lista => { const nuevo = {}; lista.forEach(p => nuevo[p.codigo] = p); cache = nuevo; guardarCache(); })
+  .catch(() => {});
+
+// Pitido y vibración (el sonido se activa con el primer toque en la pantalla)
+let ac;
+document.addEventListener('touchstart', () => {
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
+}, { once: true });
+function pip() {
+  try { const o = ac.createOscillator(); o.frequency.value = 1000; o.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.1); } catch (e) {}
+  if (navigator.vibrate) navigator.vibrate(60);
+}
+
+function iniciar() {
+  const escaner = new Html5Qrcode('lector', {
+    experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+    formatsToSupport: [
+      Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ]
+  });
+  escaner.start(
+    { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+    { fps: 25, qrbox: { width: 300, height: 150 } },
+    codigo => { if (!ocupado) buscar(codigo); },
+    () => {}
+  ).catch(() => { document.getElementById('lector').innerHTML = '<div class="card">Activa el permiso de la cámara y recarga la página.</div>'; });
+}
+
+async function buscar(codigo) {
+  if (!codigo || ocupado && !codigo) return;
+  ocupado = true;
+  pip();
+  if (cache[codigo]) return mostrar(cache[codigo]);
+
+  res.innerHTML = '<div class="card">Buscando ' + esc(codigo) + '...</div>';
+  await cargando;
+  if (cache[codigo]) return mostrar(cache[codigo]);
+
+  let nombre = '', foto = '';
+  try {
+    const ctl = new AbortController();
+    const t = setTimeout(() => ctl.abort(), 3500);
+    const o = await (await fetch('https://world.openfoodfacts.org/api/v2/product/' + encodeURIComponent(codigo) + '.json?fields=product_name,brands,image_front_small_url', { signal: ctl.signal })).json();
+    clearTimeout(t);
+    if (o.status === 1 && o.product) {
+      nombre = ((o.product.product_name || '') + ' ' + (o.product.brands || '')).trim();
+      foto = o.product.image_front_small_url || '';
+    }
+  } catch (e) {}
+  formulario({ codigo, nombre, foto, unidad: '', caja: '', mayor: '' }, nombre ? 'Encontrado en internet. Escribe los precios:' : 'Producto nuevo. Escribe el nombre y los precios:');
+}
+
+function otro() { res.innerHTML = ''; aviso.textContent = ''; ocupado = false; }
+
+function mostrar(p) {
+  res.innerHTML =
+    '<div class="card">' +
+    (p.foto ? '<img src="' + esc(p.foto) + '"><br>' : '') +
+    '<div class="nombre">' + esc(p.nombre) + '</div>' +
+    '<div class="precio"><small>Unidad</small>' + esc(p.unidad) + '</div>' +
+    '<div class="precio"><small>Caja</small>' + esc(p.caja) + '</div>' +
+    '<div class="precio"><small>Mayor</small>' + esc(p.mayor) + '</div>' +
+    '<button onclick="otro()">Escanear otro</button>' +
+    '<button class="gris" id="edit">Editar</button></div>';
+  document.getElementById('edit').onclick = () => formulario(p, 'Editar producto:');
+}
+
+function formulario(p, titulo) {
+  res.innerHTML =
+    '<div class="card"><div>' + esc(titulo) + '</div>' +
+    (p.foto ? '<img src="' + esc(p.foto) + '"><br>' : '') +
+    '<div>Código: ' + esc(p.codigo) + '</div>' +
+    '<input id="n" placeholder="Nombre" value="' + esc(p.nombre).replace(/"/g, '&quot;') + '">' +
+    '<input id="u" inputmode="decimal" placeholder="Precio unidad" value="' + esc(p.unidad) + '">' +
+    '<input id="c" inputmode="decimal" placeholder="Precio caja" value="' + esc(p.caja) + '">' +
+    '<input id="m" inputmode="decimal" placeholder="Precio mayor" value="' + esc(p.mayor) + '">' +
+    '<br><button id="g">Guardar</button><button class="gris" onclick="otro()">Cancelar</button></div>';
+  document.getElementById('g').onclick = () => {
+    const prod = {
+      codigo: p.codigo, foto: p.foto || '',
+      nombre: document.getElementById('n').value,
+      unidad: document.getElementById('u').value,
+      caja: document.getElementById('c').value,
+      mayor: document.getElementById('m').value };
+    cache[prod.codigo] = prod; guardarCache();
+    mostrar(prod); // se ve al instante
+    const q = new URLSearchParams(Object.assign({ accion: 'guardar' }, prod));
+    fetch(URL_SCRIPT + '?' + q.toString()).catch(() => { aviso.textContent = 'No se subió a la hoja (sin internet). Se guardó en este teléfono.'; });
+  };
+}
+
+iniciar();
+</script>
+</body>
+</html>
