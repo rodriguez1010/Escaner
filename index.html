@@ -68,11 +68,11 @@ function iniciar() {
       Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ]
   });
   escaner.start(
-    { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+    { facingMode: 'environment' },
     { fps: 25, qrbox: { width: 300, height: 150 } },
     codigo => { if (!ocupado) buscar(codigo); },
     () => {}
-  ).catch(() => { document.getElementById('lector').innerHTML = '<div class="card">Activa el permiso de la cámara y recarga la página.</div>'; });
+  ).catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Permite la cámara y recarga.<br><small>' + esc(String(err)) + '</small></div>'; });
 }
 
 async function buscar(codigo) {
