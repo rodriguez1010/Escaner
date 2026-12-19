@@ -25,8 +25,8 @@
 <div id="lector"></div>
 <div id="aviso"></div>
 <div class="card">
-  <input id="codigoManual" inputmode="numeric" placeholder="O escribe el código aquí">
-  <button onclick="buscar(document.getElementById('codigoManual').value.trim())">Buscar</button>
+  <input id="codigoManual" placeholder="Buscar por nombre o código" onkeydown="if(event.key==='Enter')buscarTexto(this.value)">
+  <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
 </div>
 <div id="resultado"></div>
 
@@ -69,10 +69,12 @@ function iniciar() {
   });
   escaner.start(
     { facingMode: 'environment' },
-    { fps: 25, qrbox: { width: 300, height: 150 } },
+    { fps: 20, disableFlip: true,
+      qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(Math.min(h * 0.5, w * 0.45)) }),
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
     codigo => { if (!ocupado) buscar(codigo); },
     () => {}
-  ).catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Permite la cámara y recarga.<br><small>' + esc(String(err)) + '</small></div>'; });
+  ).then(() => { try { escaner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {} }).catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Permite la cámara y recarga.<br><small>' + esc(String(err)) + '</small></div>'; });
 }
 
 async function buscar(codigo) {
@@ -97,6 +99,25 @@ async function buscar(codigo) {
     }
   } catch (e) {}
   formulario({ codigo, nombre, foto, unidad: '', caja: '', mayor: '' }, nombre ? 'Encontrado en internet. Escribe los precios:' : 'Producto nuevo. Escribe el nombre y los precios:');
+}
+
+function buscarTexto(t) {
+  t = (t || '').trim();
+  if (!t) return;
+  ocupado = true;
+  if (cache[t]) return buscar(t);
+  const q = t.toLowerCase();
+  const r = Object.values(cache).filter(p => (p.nombre || '').toLowerCase().includes(q));
+  if (r.length === 1) return mostrar(r[0]);
+  if (r.length === 0) {
+    if (/^\d{6,}$/.test(t)) return buscar(t);
+    res.innerHTML = '<div class="card">No hay productos con "' + esc(t) + '".<br><button onclick="otro()">Cerrar</button></div>';
+    return;
+  }
+  res.innerHTML = r.slice(0, 20).map(p =>
+    '<div class="card"><b>' + esc(p.nombre) + '</b><br>Unidad: ' + esc(p.unidad) + '<br><button data-c="' + esc(p.codigo) + '">Ver precios</button></div>'
+  ).join('') + '<div class="card"><button class="gris" onclick="otro()">Cerrar</button></div>';
+  res.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => mostrar(cache[b.dataset.c]));
 }
 
 function otro() { res.innerHTML = ''; aviso.textContent = ''; ocupado = false; }
