@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Escáner de precios</title>
+<title>Precios</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
   body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f2f4f7; }
-  h1 { font-size: 20px; text-align: center; margin: 4px 0 10px; }
   #lector { width: 100%; max-width: 420px; margin: 0 auto; }
+  .tabs { text-align: center; margin-bottom: 6px; }
   .card { background: #fff; border-radius: 12px; padding: 14px; margin: 12px auto; max-width: 420px; text-align: center; }
   .nombre { font-size: 24px; font-weight: bold; margin: 8px 0; }
   .precio { font-size: 34px; font-weight: bold; color: #0a7d2c; margin: 6px 0; }
@@ -17,42 +17,69 @@
   input { width: 90%; padding: 12px; margin: 5px 0; font-size: 18px; border: 1px solid #aaa; border-radius: 8px; }
   button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 10px; background: #1a56db; color: #fff; }
   .gris { background: #666; }
-  #aviso { color: #b00020; text-align: center; font-size: 14px; }
+  #aviso, #estadoL { color: #b00020; text-align: center; font-size: 14px; }
+  .fila { background: #fff; border-radius: 10px; padding: 10px 12px; margin: 8px auto; max-width: 420px; text-align: left; }
+  .fn { font-size: 18px; font-weight: bold; }
+  .fp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; color: #0a7d2c; font-size: 15px; }
+  .fp b { font-size: 19px; }
+  #conteo { text-align: center; color: #555; font-size: 14px; }
 </style>
 </head>
 <body>
-<h1>Escáner de precios</h1>
-<div id="lector"></div>
-<div id="aviso"></div>
-<div id="lector-foto" style="display:none"></div>
-<input type="file" id="foto" accept="image/*" capture="environment" style="display:none" onchange="leerFoto(this.files[0]); this.value='';">
-<div class="card"><button onclick="document.getElementById('foto').click()">📷 Tomar foto de la barra</button></div>
-<div class="card">
-  <input id="codigoManual" placeholder="Buscar por nombre o código" onkeydown="if(event.key==='Enter')buscarTexto(this.value)">
-  <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
+
+<div class="tabs">
+  <button id="tEsc" onclick="vista('esc')">📷 Escanear</button>
+  <button id="tLis" class="gris" onclick="vista('lis')">📋 Lista</button>
 </div>
+
+<div id="vEsc">
+  <div id="lector"></div>
+  <div id="aviso"></div>
+  <div id="lector-foto" style="display:none"></div>
+  <input type="file" id="foto" accept="image/*" capture="environment" style="display:none" onchange="leerFoto(this.files[0]); this.value='';">
+  <div class="card"><button onclick="document.getElementById('foto').click()">📷 Tomar foto de la barra</button></div>
+  <div class="card">
+    <input id="codigoManual" placeholder="Buscar por nombre o código" onkeydown="if(event.key==='Enter')buscarTexto(this.value)">
+    <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
+  </div>
+</div>
+
+<div id="vLis" style="display:none">
+  <div class="card">
+    <input id="filtro" placeholder="Escribe para buscar (nombre o código)" oninput="renderLista()">
+    <div>
+      <button onclick="formulario({codigo:'',nombre:'',foto:'',unidad:'',caja:'',mayor:''}, 'Producto nuevo:')">➕ Agregar</button>
+      <button class="gris" onclick="actualizar()">🔄 Actualizar</button>
+    </div>
+    <div id="estadoL"></div>
+  </div>
+  <div id="conteo"></div>
+  <div id="listaProd"></div>
+</div>
+
 <div id="resultado"></div>
 
 <script>
-// Reemplaza con la URL de tu Apps Script (termina en /exec)
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzvEIvlB-ZFcIiCs23qFGfvah29cjxKiPravRaZ057QkSykBrMk6cXnghfBTDfpl4Lr/exec';
 
 const res = document.getElementById('resultado');
 const aviso = document.getElementById('aviso');
 let ocupado = false;
+let vistaActual = 'esc';
+let escaner = null;
 let cache = {};
 try { cache = JSON.parse(localStorage.getItem('productos_v1') || '{}'); } catch (e) {}
 
 function guardarCache() { try { localStorage.setItem('productos_v1', JSON.stringify(cache)); } catch (e) {} }
-function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML.replace(/"/g, '&quot;'); }
 
-// Bajar TODOS los productos de la hoja en segundo plano (la próxima vez todo es instantáneo)
+// Bajar todos los productos de la hoja en segundo plano
 const cargando = fetch(URL_SCRIPT + '?accion=todos')
   .then(r => r.json())
   .then(lista => { const nuevo = {}; lista.forEach(p => nuevo[p.codigo] = p); cache = nuevo; guardarCache(); })
   .catch(() => {});
 
-// Pitido y vibración (el sonido se activa con el primer toque en la pantalla)
+// Pitido y vibración
 let ac;
 document.addEventListener('touchstart', () => {
   try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) {}
@@ -62,26 +89,70 @@ function pip() {
   if (navigator.vibrate) navigator.vibrate(60);
 }
 
+const FORMATOS = () => [
+  Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+  Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+  Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ];
+
 function iniciar() {
-  const escaner = new Html5Qrcode('lector', {
+  escaner = new Html5Qrcode('lector', {
     experimentalFeatures: { useBarCodeDetectorIfSupported: true },
-    formatsToSupport: [
-      Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-      Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
-      Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ]
+    formatsToSupport: FORMATOS()
   });
   escaner.start(
     { facingMode: 'environment' },
     { fps: 20, disableFlip: true,
       qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(Math.min(h * 0.5, w * 0.45)) }),
       videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
-    codigo => { if (!ocupado) buscar(codigo); },
+    codigo => { if (!ocupado && vistaActual === 'esc') buscar(codigo); },
     () => {}
-  ).then(() => { try { escaner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {} }).catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Permite la cámara y recarga.<br><small>' + esc(String(err)) + '</small></div>'; });
+  ).then(() => { try { escaner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {} })
+   .catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Puedes usar la pestaña Lista o el botón de foto.<br><small>' + esc(String(err)) + '</small></div>'; });
 }
 
+// ---------- Pestañas ----------
+function vista(v) {
+  vistaActual = v;
+  document.getElementById('vEsc').style.display = v === 'esc' ? 'block' : 'none';
+  document.getElementById('vLis').style.display = v === 'lis' ? 'block' : 'none';
+  document.getElementById('tEsc').className = v === 'esc' ? '' : 'gris';
+  document.getElementById('tLis').className = v === 'lis' ? '' : 'gris';
+  res.innerHTML = '';
+  ocupado = false;
+  try { if (v === 'lis') escaner.pause(true); else escaner.resume(); } catch (e) {}
+  if (v === 'lis') { renderLista(); actualizar(); }
+}
+
+// ---------- Lista de productos ----------
+function renderLista() {
+  const q = (document.getElementById('filtro').value || '').toLowerCase().trim();
+  const arr = Object.values(cache)
+    .filter(p => !q || String(p.nombre || '').toLowerCase().includes(q) || String(p.codigo).includes(q))
+    .sort((a, b) => String(a.nombre || '').localeCompare(String(b.nombre || ''), 'es'));
+  document.getElementById('conteo').textContent = arr.length + (arr.length === 1 ? ' producto' : ' productos');
+  const cont = document.getElementById('listaProd');
+  cont.innerHTML = arr.slice(0, 300).map(p =>
+    '<div class="fila" data-c="' + esc(p.codigo) + '"><div class="fn">' + esc(p.nombre || '(sin nombre)') + '</div>' +
+    '<div class="fp"><span>Unidad <b>' + esc(p.unidad) + '</b></span><span>Caja <b>' + esc(p.caja) + '</b></span><span>Mayor <b>' + esc(p.mayor) + '</b></span></div></div>'
+  ).join('') || '<div class="card">No hay productos todavía.</div>';
+  cont.querySelectorAll('.fila').forEach(f => f.onclick = () => mostrar(cache[f.dataset.c]));
+}
+
+async function actualizar() {
+  const est = document.getElementById('estadoL');
+  est.style.color = '#555'; est.textContent = 'Actualizando...';
+  try {
+    const lista = await (await fetch(URL_SCRIPT + '?accion=todos')).json();
+    const nuevo = {}; lista.forEach(p => nuevo[p.codigo] = p);
+    cache = nuevo; guardarCache();
+    est.textContent = '';
+  } catch (e) { est.style.color = '#b00020'; est.textContent = 'Sin internet. Mostrando lo guardado en este teléfono.'; }
+  renderLista();
+}
+
+// ---------- Buscar ----------
 async function buscar(codigo) {
-  if (!codigo || ocupado && !codigo) return;
+  if (!codigo) return;
   ocupado = true;
   pip();
   if (cache[codigo]) return mostrar(cache[codigo]);
@@ -134,12 +205,7 @@ async function leerFoto(file) {
     c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
     const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
-    const lector = new Html5Qrcode('lector-foto', {
-      formatsToSupport: [
-        Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
-        Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
-        Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ]
-    });
+    const lector = new Html5Qrcode('lector-foto', { formatsToSupport: FORMATOS() });
     const codigo = await lector.scanFile(new File([blob], 'foto.jpg', { type: 'image/jpeg' }), false);
     try { lector.clear(); } catch (e) {}
     buscar(codigo);
@@ -148,9 +214,14 @@ async function leerFoto(file) {
   }
 }
 
-function otro() { res.innerHTML = ''; aviso.textContent = ''; ocupado = false; }
+function otro() {
+  res.innerHTML = ''; aviso.textContent = ''; ocupado = false;
+  if (vistaActual === 'lis') { document.getElementById('vLis').style.display = 'block'; renderLista(); }
+}
 
+// ---------- Mostrar / editar ----------
 function mostrar(p) {
+  if (vistaActual === 'lis') document.getElementById('vLis').style.display = 'none';
   res.innerHTML =
     '<div class="card">' +
     (p.foto ? '<img src="' + esc(p.foto) + '"><br>' : '') +
@@ -158,30 +229,34 @@ function mostrar(p) {
     '<div class="precio"><small>Unidad</small>' + esc(p.unidad) + '</div>' +
     '<div class="precio"><small>Caja</small>' + esc(p.caja) + '</div>' +
     '<div class="precio"><small>Mayor</small>' + esc(p.mayor) + '</div>' +
-    '<button onclick="otro()">Escanear otro</button>' +
+    '<button onclick="otro()">' + (vistaActual === 'lis' ? 'Volver a la lista' : 'Escanear otro') + '</button>' +
     '<button class="gris" id="edit">Editar</button></div>';
   document.getElementById('edit').onclick = () => formulario(p, 'Editar producto:');
+  window.scrollTo(0, 0);
 }
 
 function formulario(p, titulo) {
+  if (vistaActual === 'lis') document.getElementById('vLis').style.display = 'none';
   res.innerHTML =
     '<div class="card"><div>' + esc(titulo) + '</div>' +
     (p.foto ? '<img src="' + esc(p.foto) + '"><br>' : '') +
-    '<div>Código: ' + esc(p.codigo) + '</div>' +
-    '<input id="n" placeholder="Nombre" value="' + esc(p.nombre).replace(/"/g, '&quot;') + '">' +
+    (p.codigo ? '<div>Código: ' + esc(p.codigo) + '</div>' : '<input id="k" inputmode="numeric" placeholder="Código de barras (opcional)">') +
+    '<input id="n" placeholder="Nombre" value="' + esc(p.nombre) + '">' +
     '<input id="u" inputmode="decimal" placeholder="Precio unidad" value="' + esc(p.unidad) + '">' +
     '<input id="c" inputmode="decimal" placeholder="Precio caja" value="' + esc(p.caja) + '">' +
     '<input id="m" inputmode="decimal" placeholder="Precio mayor" value="' + esc(p.mayor) + '">' +
     '<br><button id="g">Guardar</button><button class="gris" onclick="otro()">Cancelar</button></div>';
+  window.scrollTo(0, 0);
   document.getElementById('g').onclick = () => {
     const prod = {
-      codigo: p.codigo, foto: p.foto || '',
+      codigo: p.codigo || (document.getElementById('k').value.trim() || 'P' + Date.now()),
+      foto: p.foto || '',
       nombre: document.getElementById('n').value,
       unidad: document.getElementById('u').value,
       caja: document.getElementById('c').value,
       mayor: document.getElementById('m').value };
     cache[prod.codigo] = prod; guardarCache();
-    mostrar(prod); // se ve al instante
+    mostrar(prod);
     const q = new URLSearchParams(Object.assign({ accion: 'guardar' }, prod));
     fetch(URL_SCRIPT + '?' + q.toString()).catch(() => { aviso.textContent = 'No se subió a la hoja (sin internet). Se guardó en este teléfono.'; });
   };
