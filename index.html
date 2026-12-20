@@ -24,6 +24,9 @@
 <h1>Escáner de precios</h1>
 <div id="lector"></div>
 <div id="aviso"></div>
+<div id="lector-foto" style="display:none"></div>
+<input type="file" id="foto" accept="image/*" capture="environment" style="display:none" onchange="leerFoto(this.files[0]); this.value='';">
+<div class="card"><button onclick="document.getElementById('foto').click()">📷 Tomar foto de la barra</button></div>
 <div class="card">
   <input id="codigoManual" placeholder="Buscar por nombre o código" onkeydown="if(event.key==='Enter')buscarTexto(this.value)">
   <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
@@ -118,6 +121,31 @@ function buscarTexto(t) {
     '<div class="card"><b>' + esc(p.nombre) + '</b><br>Unidad: ' + esc(p.unidad) + '<br><button data-c="' + esc(p.codigo) + '">Ver precios</button></div>'
   ).join('') + '<div class="card"><button class="gris" onclick="otro()">Cerrar</button></div>';
   res.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => mostrar(cache[b.dataset.c]));
+}
+
+async function leerFoto(file) {
+  if (!file) return;
+  ocupado = true;
+  res.innerHTML = '<div class="card">Leyendo la foto...</div>';
+  try {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92));
+    const lector = new Html5Qrcode('lector-foto', {
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128, Html5QrcodeSupportedFormats.CODE_39 ]
+    });
+    const codigo = await lector.scanFile(new File([blob], 'foto.jpg', { type: 'image/jpeg' }), false);
+    try { lector.clear(); } catch (e) {}
+    buscar(codigo);
+  } catch (e) {
+    res.innerHTML = '<div class="card">No se pudo leer la barra. Toma otra foto con la barra centrada, horizontal y con buena luz, o escribe el código.<br><button onclick="otro()">Cerrar</button></div>';
+  }
 }
 
 function otro() { res.innerHTML = ''; aviso.textContent = ''; ocupado = false; }
