@@ -2,45 +2,78 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Precios</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Orientalito</title>
+<meta name="theme-color" content="#B3261E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Orientalito">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; background: #f2f4f7; }
+  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); background: #FFF8EE; color: #2b1d1a; }
+  .top { background: #B3261E; color: #F4B400; text-align: center; font-size: 32px; font-weight: bold; padding: 12px; border-radius: 14px; letter-spacing: 1px; margin-bottom: 8px; }
+  .tabs { display: flex; gap: 6px; margin: 8px 0; }
+  .tabs button { flex: 1; margin: 0; padding: 12px 2px; font-size: 15px; }
   #lector { width: 100%; max-width: 420px; margin: 0 auto; }
-  .tabs { text-align: center; margin-bottom: 6px; }
-  .card { background: #fff; border-radius: 12px; padding: 14px; margin: 12px auto; max-width: 420px; text-align: center; }
-  .nombre { font-size: 24px; font-weight: bold; margin: 8px 0; }
-  .precio { font-size: 34px; font-weight: bold; color: #0a7d2c; margin: 6px 0; }
-  .precio small { display: block; font-size: 14px; color: #555; font-weight: normal; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; margin: 12px auto; max-width: 420px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .nombre { font-size: 28px; font-weight: bold; margin: 8px 0; color: #7A1712; }
+  .prow { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0e2d0; padding: 6px 4px; }
+  .precio { font-size: 40px; font-weight: bold; color: #1B7F3B; text-align: left; }
+  .precio small { display: block; font-size: 15px; color: #6b5b53; font-weight: normal; }
   img { max-width: 160px; max-height: 160px; border-radius: 8px; }
-  input { width: 90%; padding: 12px; margin: 5px 0; font-size: 18px; border: 1px solid #aaa; border-radius: 8px; }
-  button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 10px; background: #1a56db; color: #fff; }
-  .gris { background: #666; }
+  input { width: 90%; padding: 12px; margin: 5px 0; font-size: 20px; border: 1px solid #b9a99a; border-radius: 10px; }
+  button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 12px; background: #B3261E; color: #fff; }
+  button.gris { background: #7d6b62; }
+  button.add { background: #1B7F3B; padding: 12px 14px; font-size: 17px; margin: 0; }
+  button.mini { padding: 8px 16px; margin: 0; font-size: 24px; }
   #aviso, #estadoL { color: #b00020; text-align: center; font-size: 14px; }
-  .fila { background: #fff; border-radius: 10px; padding: 10px 12px; margin: 8px auto; max-width: 420px; text-align: left; }
-  .fn { font-size: 18px; font-weight: bold; }
-  .fp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; color: #0a7d2c; font-size: 15px; }
-  .fp b { font-size: 19px; }
-  #conteo { text-align: center; color: #555; font-size: 14px; }
+  .fila { background: #fff; border-radius: 12px; padding: 10px 12px; margin: 8px auto; max-width: 420px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+  .fn { font-size: 20px; font-weight: bold; color: #7A1712; }
+  .fp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; color: #1B7F3B; font-size: 16px; }
+  .fp b { font-size: 20px; }
+  #conteo { text-align: center; color: #6b5b53; font-size: 14px; }
+  .qty { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .qty span { font-size: 24px; min-width: 30px; text-align: center; font-weight: bold; }
+  .sub { margin-left: auto; font-size: 22px; color: #1B7F3B; }
+  .tl { font-size: 16px; color: #6b5b53; letter-spacing: 2px; }
+  .tg { font-size: 52px; font-weight: bold; color: #1B7F3B; margin: 4px 0; }
+  #toast { position: fixed; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 99; background: #1B7F3B; color: #fff; border-radius: 14px; padding: 14px; text-align: center; font-size: 22px; font-weight: bold; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  #toast.error { background: #B3261E; }
 </style>
 </head>
 <body>
 
+<div id="toast"></div>
+<div class="top">Orientalito</div>
+
 <div class="tabs">
   <button id="tEsc" onclick="vista('esc')">📷 Escanear</button>
   <button id="tLis" class="gris" onclick="vista('lis')">📋 Lista</button>
+  <button id="tTot" class="gris" onclick="vista('tot')">🧾 Total</button>
 </div>
 
 <div id="vEsc">
   <div id="lector"></div>
   <div id="aviso"></div>
+  <div class="card">
+    <button id="mVer" onclick="setModo('ver')">🔍 Ver precio</button>
+    <button id="mSum" class="gris" onclick="setModo('sumar')">➕ Sumar al total</button>
+    <div id="tipoBox" style="display:none">
+      <div style="margin:6px 0 2px;color:#6b5b53">Sumar al escanear con precio:</div>
+      <button id="p_unidad" onclick="setTipo('unidad')">Unidad</button><button id="p_caja" class="gris" onclick="setTipo('caja')">Caja</button><button id="p_mayor" class="gris" onclick="setTipo('mayor')">Mayor</button>
+    </div>
+  </div>
   <div id="lector-foto" style="display:none"></div>
   <input type="file" id="foto" accept="image/*" capture="environment" style="display:none" onchange="leerFoto(this.files[0]); this.value='';">
-  <div class="card"><button onclick="document.getElementById('foto').click()">📷 Tomar foto de la barra</button></div>
   <div class="card">
     <input id="codigoManual" placeholder="Buscar por nombre o código" onkeydown="if(event.key==='Enter')buscarTexto(this.value)">
-    <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
+    <div>
+      <button onclick="buscarTexto(document.getElementById('codigoManual').value)">Buscar</button>
+      <button class="gris" onclick="document.getElementById('foto').click()">📷 Foto</button>
+    </div>
   </div>
 </div>
 
@@ -57,10 +90,20 @@
   <div id="listaProd"></div>
 </div>
 
+<div id="vTot" style="display:none">
+  <div class="card">
+    <div class="tl">TOTAL</div>
+    <div class="tg" id="totalGrande">C$ 0</div>
+    <button class="gris" onclick="vaciar()">🗑️ Vaciar cuenta</button>
+  </div>
+  <div id="listaTotal"></div>
+</div>
+
 <div id="resultado"></div>
 
 <script>
 const URL_SCRIPT = 'https://script.google.com/macros/s/AKfycbzvEIvlB-ZFcIiCs23qFGfvah29cjxKiPravRaZ057QkSykBrMk6cXnghfBTDfpl4Lr/exec';
+const LABEL = { unidad: 'Unidad', caja: 'Caja', mayor: 'Mayor' };
 
 const res = document.getElementById('resultado');
 const aviso = document.getElementById('aviso');
@@ -68,10 +111,26 @@ let ocupado = false;
 let vistaActual = 'esc';
 let escaner = null;
 let cache = {};
+let cuenta = [];
+let modo = 'ver';
+let tipoSel = 'unidad';
+let ultimo = '', ultimoT = 0;
 try { cache = JSON.parse(localStorage.getItem('productos_v1') || '{}'); } catch (e) {}
+try { cuenta = JSON.parse(localStorage.getItem('cuenta_v1') || '[]'); } catch (e) {}
+try { modo = localStorage.getItem('modo_v1') || 'ver'; tipoSel = localStorage.getItem('tipo_v1') || 'unidad'; } catch (e) {}
 
 function guardarCache() { try { localStorage.setItem('productos_v1', JSON.stringify(cache)); } catch (e) {} }
+function guardarCuenta() { try { localStorage.setItem('cuenta_v1', JSON.stringify(cuenta)); } catch (e) {} }
 function esc(t) { const d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML.replace(/"/g, '&quot;'); }
+
+function num(v) {
+  if (v == null) return NaN;
+  let s = String(v).replace(/[^0-9.,]/g, '');
+  if (!s) return NaN;
+  if (s.includes('.') && s.includes(',')) s = s.replace(/,/g, ''); else s = s.replace(',', '.');
+  return parseFloat(s);
+}
+function fmt(n) { return 'C$ ' + (Math.round(n * 100) / 100); }
 
 // Bajar todos los productos de la hoja en segundo plano
 const cargando = fetch(URL_SCRIPT + '?accion=todos')
@@ -89,6 +148,16 @@ function pip() {
   if (navigator.vibrate) navigator.vibrate(60);
 }
 
+let toastT;
+function toast(msg, error) {
+  const t = document.getElementById('toast');
+  t.className = error ? 'error' : '';
+  t.innerHTML = msg;
+  t.style.display = 'block';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.style.display = 'none'; }, 1800);
+}
+
 const FORMATOS = () => [
   Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8,
   Html5QrcodeSupportedFormats.UPC_A, Html5QrcodeSupportedFormats.UPC_E,
@@ -101,13 +170,75 @@ function iniciar() {
   });
   escaner.start(
     { facingMode: 'environment' },
-    { fps: 20, disableFlip: true,
-      qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(Math.min(h * 0.5, w * 0.45)) }),
-      videoConstraints: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } },
-    codigo => { if (!ocupado && vistaActual === 'esc') buscar(codigo); },
+    { fps: 30, disableFlip: true,
+      qrbox: (w, h) => ({ width: Math.floor(w * 0.85), height: Math.floor(Math.min(h * 0.4, w * 0.4)) }),
+      videoConstraints: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } },
+    codigo => { if (!ocupado && vistaActual === 'esc') manejar(codigo); },
     () => {}
   ).then(() => { try { escaner.applyVideoConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); } catch (e) {} })
-   .catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Puedes usar la pestaña Lista o el botón de foto.<br><small>' + esc(String(err)) + '</small></div>'; });
+   .catch(err => { document.getElementById('lector').innerHTML = '<div class="card">No se pudo abrir la cámara. Usa la pestaña Lista o el botón Foto.<br><small>' + esc(String(err)) + '</small></div>'; });
+}
+
+// Modo "sumar": suma sin mostrar pantallas, para cobrar rápido
+function manejar(codigo) {
+  if (modo === 'sumar' && cache[codigo]) {
+    const ahora = Date.now();
+    if (codigo === ultimo && ahora - ultimoT < 2500) return;
+    ultimo = codigo; ultimoT = ahora;
+    pip();
+    agregarAlTotal(cache[codigo], tipoSel);
+    return;
+  }
+  buscar(codigo);
+}
+
+function setModo(m) {
+  modo = m;
+  try { localStorage.setItem('modo_v1', m); } catch (e) {}
+  document.getElementById('mVer').className = m === 'ver' ? '' : 'gris';
+  document.getElementById('mSum').className = m === 'sumar' ? '' : 'gris';
+  document.getElementById('tipoBox').style.display = m === 'sumar' ? 'block' : 'none';
+}
+function setTipo(t) {
+  tipoSel = t;
+  try { localStorage.setItem('tipo_v1', t); } catch (e) {}
+  ['unidad', 'caja', 'mayor'].forEach(k => document.getElementById('p_' + k).className = k === t ? '' : 'gris');
+}
+
+// ---------- Total de la cuenta ----------
+function totalActual() { return cuenta.reduce((s, l) => s + l.precio * l.cant, 0); }
+function actualizarBadge() {
+  const n = cuenta.reduce((s, l) => s + l.cant, 0);
+  document.getElementById('tTot').textContent = '🧾 Total' + (n ? ' (' + n + ')' : '');
+}
+function agregarAlTotal(p, tipo) {
+  const precio = num(p[tipo]);
+  if (!(precio > 0)) { toast('Sin precio de ' + LABEL[tipo] + '<br>' + esc(p.nombre), true); return false; }
+  const l = cuenta.find(x => x.codigo === p.codigo && x.tipo === tipo);
+  if (l) { l.cant++; l.precio = precio; }
+  else cuenta.push({ codigo: p.codigo, nombre: p.nombre || '(sin nombre)', tipo, precio, cant: 1 });
+  guardarCuenta(); actualizarBadge();
+  toast('✓ ' + esc(p.nombre) + ' · ' + LABEL[tipo] + ' ' + fmt(precio) + '<br>Total: ' + fmt(totalActual()));
+  return true;
+}
+function renderTotal() {
+  const cont = document.getElementById('listaTotal');
+  cont.innerHTML = cuenta.map((l, i) =>
+    '<div class="fila"><div class="fn">' + esc(l.nombre) + '</div>' +
+    '<div style="color:#6b5b53">' + LABEL[l.tipo] + ' · ' + fmt(l.precio) + '</div>' +
+    '<div class="qty"><button class="mini gris" data-i="' + i + '" data-d="-1">−</button><span>' + l.cant + '</span>' +
+    '<button class="mini" data-i="' + i + '" data-d="1">+</button><b class="sub">' + fmt(l.precio * l.cant) + '</b></div></div>'
+  ).join('') || '<div class="card">Aún no hay productos. Escanea con "Sumar al total" o agrégalos desde la Lista.</div>';
+  document.getElementById('totalGrande').textContent = fmt(totalActual());
+  cont.querySelectorAll('button.mini').forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; cuenta[i].cant += +b.dataset.d;
+    if (cuenta[i].cant <= 0) cuenta.splice(i, 1);
+    guardarCuenta(); actualizarBadge(); renderTotal();
+  });
+}
+function vaciar() {
+  if (cuenta.length && !confirm('¿Vaciar la cuenta y empezar una nueva?')) return;
+  cuenta = []; guardarCuenta(); actualizarBadge(); renderTotal();
 }
 
 // ---------- Pestañas ----------
@@ -115,12 +246,15 @@ function vista(v) {
   vistaActual = v;
   document.getElementById('vEsc').style.display = v === 'esc' ? 'block' : 'none';
   document.getElementById('vLis').style.display = v === 'lis' ? 'block' : 'none';
+  document.getElementById('vTot').style.display = v === 'tot' ? 'block' : 'none';
   document.getElementById('tEsc').className = v === 'esc' ? '' : 'gris';
   document.getElementById('tLis').className = v === 'lis' ? '' : 'gris';
+  document.getElementById('tTot').className = v === 'tot' ? '' : 'gris';
   res.innerHTML = '';
   ocupado = false;
-  try { if (v === 'lis') escaner.pause(true); else escaner.resume(); } catch (e) {}
+  try { if (v === 'esc') escaner.resume(); else escaner.pause(true); } catch (e) {}
   if (v === 'lis') { renderLista(); actualizar(); }
+  if (v === 'tot') renderTotal();
 }
 
 // ---------- Lista de productos ----------
@@ -140,7 +274,7 @@ function renderLista() {
 
 async function actualizar() {
   const est = document.getElementById('estadoL');
-  est.style.color = '#555'; est.textContent = 'Actualizando...';
+  est.style.color = '#6b5b53'; est.textContent = 'Actualizando...';
   try {
     const lista = await (await fetch(URL_SCRIPT + '?accion=todos')).json();
     const nuevo = {}; lista.forEach(p => nuevo[p.codigo] = p);
@@ -226,11 +360,12 @@ function mostrar(p) {
     '<div class="card">' +
     (p.foto ? '<img src="' + esc(p.foto) + '"><br>' : '') +
     '<div class="nombre">' + esc(p.nombre) + '</div>' +
-    '<div class="precio"><small>Unidad</small>' + esc(p.unidad) + '</div>' +
-    '<div class="precio"><small>Caja</small>' + esc(p.caja) + '</div>' +
-    '<div class="precio"><small>Mayor</small>' + esc(p.mayor) + '</div>' +
-    '<button onclick="otro()">' + (vistaActual === 'lis' ? 'Volver a la lista' : 'Escanear otro') + '</button>' +
-    '<button class="gris" id="edit">Editar</button></div>';
+    ['unidad', 'caja', 'mayor'].map(t =>
+      '<div class="prow"><div class="precio"><small>' + LABEL[t] + '</small>' + esc(p[t]) + '</div>' +
+      '<button class="add" data-t="' + t + '">➕ Sumar</button></div>').join('') +
+    '<div><button class="gris" onclick="otro()">' + (vistaActual === 'lis' ? 'Volver a la lista' : 'Escanear otro') + '</button>' +
+    '<button class="gris" id="edit">Editar</button></div></div>';
+  res.querySelectorAll('button.add').forEach(b => b.onclick = () => { if (agregarAlTotal(p, b.dataset.t)) otro(); });
   document.getElementById('edit').onclick = () => formulario(p, 'Editar producto:');
   window.scrollTo(0, 0);
 }
@@ -262,6 +397,7 @@ function formulario(p, titulo) {
   };
 }
 
+setModo(modo); setTipo(tipoSel); actualizarBadge();
 iniciar();
 </script>
 </body>
