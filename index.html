@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Orientalito</title>
-<meta name="theme-color" content="#B3261E">
+<meta name="theme-color" content="#1E3A8A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Orientalito">
@@ -13,35 +13,35 @@
 <link rel="icon" href="icon.png">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <style>
-  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); background: #FFF8EE; color: #2b1d1a; }
-  .top { background: #B3261E; color: #F4B400; text-align: center; font-size: 32px; font-weight: bold; padding: 12px; border-radius: 14px; letter-spacing: 1px; margin-bottom: 8px; }
+  body { font-family: Arial, sans-serif; margin: 0; padding: 12px; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom)); background: #F1F5F9; color: #0F172A; }
+  .top { background: #1E3A8A; color: #FBBF24; text-align: center; font-size: 32px; font-weight: bold; padding: 12px; border-radius: 14px; letter-spacing: 1px; margin-bottom: 8px; }
   .tabs { display: flex; gap: 6px; margin: 8px 0; }
   .tabs button { flex: 1; margin: 0; padding: 12px 2px; font-size: 15px; }
   #lector { width: 100%; max-width: 420px; margin: 0 auto; }
   .card { background: #fff; border-radius: 14px; padding: 14px; margin: 12px auto; max-width: 420px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
-  .nombre { font-size: 28px; font-weight: bold; margin: 8px 0; color: #7A1712; }
-  .prow { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #f0e2d0; padding: 6px 4px; }
-  .precio { font-size: 40px; font-weight: bold; color: #1B7F3B; text-align: left; }
-  .precio small { display: block; font-size: 15px; color: #6b5b53; font-weight: normal; }
+  .nombre { font-size: 28px; font-weight: bold; margin: 8px 0; color: #1E3A8A; }
+  .prow { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid #E2E8F0; padding: 6px 4px; }
+  .precio { font-size: 40px; font-weight: bold; color: #15803D; text-align: left; }
+  .precio small { display: block; font-size: 15px; color: #64748B; font-weight: normal; }
   img { max-width: 160px; max-height: 160px; border-radius: 8px; }
-  input { width: 90%; padding: 12px; margin: 5px 0; font-size: 20px; border: 1px solid #b9a99a; border-radius: 10px; }
-  button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 12px; background: #B3261E; color: #fff; }
-  button.gris { background: #7d6b62; }
-  button.add { background: #1B7F3B; padding: 12px 14px; font-size: 17px; margin: 0; }
+  input { width: 90%; padding: 12px; margin: 5px 0; font-size: 20px; border: 1px solid #CBD5E1; border-radius: 10px; }
+  button { padding: 14px 20px; margin: 6px 4px; font-size: 18px; border: 0; border-radius: 12px; background: #2563EB; color: #fff; }
+  button.gris { background: #64748B; }
+  button.add { background: #15803D; padding: 12px 14px; font-size: 17px; margin: 0; }
   button.mini { padding: 8px 16px; margin: 0; font-size: 24px; }
-  #aviso, #estadoL { color: #b00020; text-align: center; font-size: 14px; }
+  #aviso, #estadoL { color: #DC2626; text-align: center; font-size: 14px; }
   .fila { background: #fff; border-radius: 12px; padding: 10px 12px; margin: 8px auto; max-width: 420px; text-align: left; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
-  .fn { font-size: 20px; font-weight: bold; color: #7A1712; }
-  .fp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; color: #1B7F3B; font-size: 16px; }
+  .fn { font-size: 20px; font-weight: bold; color: #1E3A8A; }
+  .fp { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 4px; color: #15803D; font-size: 16px; }
   .fp b { font-size: 20px; }
-  #conteo { text-align: center; color: #6b5b53; font-size: 14px; }
+  #conteo { text-align: center; color: #64748B; font-size: 14px; }
   .qty { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
   .qty span { font-size: 24px; min-width: 30px; text-align: center; font-weight: bold; }
-  .sub { margin-left: auto; font-size: 22px; color: #1B7F3B; }
-  .tl { font-size: 16px; color: #6b5b53; letter-spacing: 2px; }
-  .tg { font-size: 52px; font-weight: bold; color: #1B7F3B; margin: 4px 0; }
-  #toast { position: fixed; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 99; background: #1B7F3B; color: #fff; border-radius: 14px; padding: 14px; text-align: center; font-size: 22px; font-weight: bold; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
-  #toast.error { background: #B3261E; }
+  .sub { margin-left: auto; font-size: 22px; color: #15803D; }
+  .tl { font-size: 16px; color: #64748B; letter-spacing: 2px; }
+  .tg { font-size: 52px; font-weight: bold; color: #15803D; margin: 4px 0; }
+  #toast { position: fixed; left: 12px; right: 12px; top: calc(10px + env(safe-area-inset-top)); z-index: 99; background: #15803D; color: #fff; border-radius: 14px; padding: 14px; text-align: center; font-size: 22px; font-weight: bold; display: none; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
+  #toast.error { background: #DC2626; }
 </style>
 </head>
 <body>
@@ -62,7 +62,7 @@
     <button id="mVer" onclick="setModo('ver')">🔍 Ver precio</button>
     <button id="mSum" class="gris" onclick="setModo('sumar')">➕ Sumar al total</button>
     <div id="tipoBox" style="display:none">
-      <div style="margin:6px 0 2px;color:#6b5b53">Sumar al escanear con precio:</div>
+      <div style="margin:6px 0 2px;color:#64748B">Sumar al escanear con precio:</div>
       <button id="p_unidad" onclick="setTipo('unidad')">Unidad</button><button id="p_caja" class="gris" onclick="setTipo('caja')">Caja</button><button id="p_mayor" class="gris" onclick="setTipo('mayor')">Mayor</button>
     </div>
   </div>
@@ -94,9 +94,19 @@
   <div class="card">
     <div class="tl">TOTAL</div>
     <div class="tg" id="totalGrande">C$ 0</div>
-    <button class="gris" onclick="vaciar()">🗑️ Vaciar cuenta</button>
+    <input id="cliente" placeholder="Nombre del cliente (opcional)">
+    <div>
+      <button onclick="enviarFactura()">📲 Enviar factura</button>
+      <button class="gris" onclick="vaciar()">🗑️ Vaciar</button>
+    </div>
   </div>
   <div id="listaTotal"></div>
+</div>
+
+<div id="modalF" style="display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.85);z-index:100;overflow:auto;padding:16px;text-align:center">
+  <div style="color:#fff;margin-bottom:8px;font-size:16px">Mantén presionada la imagen para compartirla o guardarla</div>
+  <img id="imgF" style="max-width:100%;max-height:none;border-radius:8px"><br>
+  <button onclick="document.getElementById('modalF').style.display='none'">Cerrar</button>
 </div>
 
 <div id="resultado"></div>
@@ -206,9 +216,9 @@ function setTipo(t) {
 }
 
 // ---------- Total de la cuenta ----------
-function totalActual() { return cuenta.reduce((s, l) => s + l.precio * l.cant, 0); }
+function totalActual() { return cuenta.filter(l => !l.nohay).reduce((s, l) => s + l.precio * l.cant, 0); }
 function actualizarBadge() {
-  const n = cuenta.reduce((s, l) => s + l.cant, 0);
+  const n = cuenta.filter(l => !l.nohay).reduce((s, l) => s + l.cant, 0);
   document.getElementById('tTot').textContent = '🧾 Total' + (n ? ' (' + n + ')' : '');
 }
 function agregarAlTotal(p, tipo) {
@@ -223,18 +233,102 @@ function agregarAlTotal(p, tipo) {
 }
 function renderTotal() {
   const cont = document.getElementById('listaTotal');
-  cont.innerHTML = cuenta.map((l, i) =>
-    '<div class="fila"><div class="fn">' + esc(l.nombre) + '</div>' +
-    '<div style="color:#6b5b53">' + LABEL[l.tipo] + ' · ' + fmt(l.precio) + '</div>' +
+  cont.innerHTML = cuenta.map((l, i) => {
+    const off = !!l.nohay;
+    return '<div class="fila"' + (off ? ' style="opacity:.65"' : '') + '><div class="fn"' + (off ? ' style="text-decoration:line-through"' : '') + '>' + esc(l.nombre) + '</div>' +
+    '<div style="color:#64748B">' + LABEL[l.tipo] + ' · ' + fmt(l.precio) + (off ? ' · <b style="color:#DC2626">NO HAY</b>' : '') + '</div>' +
     '<div class="qty"><button class="mini gris" data-i="' + i + '" data-d="-1">−</button><span>' + l.cant + '</span>' +
-    '<button class="mini" data-i="' + i + '" data-d="1">+</button><b class="sub">' + fmt(l.precio * l.cant) + '</b></div></div>'
-  ).join('') || '<div class="card">Aún no hay productos. Escanea con "Sumar al total" o agrégalos desde la Lista.</div>';
+    '<button class="mini" data-i="' + i + '" data-d="1">+</button>' +
+    '<button class="mini ' + (off ? '' : 'gris') + '" style="font-size:15px" data-nh="' + i + '">' + (off ? 'Sí hay' : 'No hay') + '</button>' +
+    '<b class="sub">' + (off ? '—' : fmt(l.precio * l.cant)) + '</b></div></div>';
+  }).join('') || '<div class="card">Aún no hay productos. Escanea con "Sumar al total" o agrégalos desde la Lista.</div>';
   document.getElementById('totalGrande').textContent = fmt(totalActual());
-  cont.querySelectorAll('button.mini').forEach(b => b.onclick = () => {
+  cont.querySelectorAll('button.mini[data-d]').forEach(b => b.onclick = () => {
     const i = +b.dataset.i; cuenta[i].cant += +b.dataset.d;
     if (cuenta[i].cant <= 0) cuenta.splice(i, 1);
     guardarCuenta(); actualizarBadge(); renderTotal();
   });
+  cont.querySelectorAll('button[data-nh]').forEach(b => b.onclick = () => {
+    const l = cuenta[+b.dataset.nh]; l.nohay = !l.nohay;
+    guardarCuenta(); actualizarBadge(); renderTotal();
+  });
+}
+
+// ---------- Factura como imagen para WhatsApp ----------
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); ctx.fill();
+}
+function partir(ctx, texto, ancho) {
+  const lineas = []; let actual = '';
+  String(texto).split(' ').forEach(w => {
+    const prueba = actual ? actual + ' ' + w : w;
+    if (ctx.measureText(prueba).width > ancho && actual) { lineas.push(actual); actual = w; } else actual = prueba;
+  });
+  if (actual) lineas.push(actual);
+  return lineas.slice(0, 2);
+}
+async function enviarFactura() {
+  if (!cuenta.length) { toast('Agrega productos primero', true); return; }
+  const cliente = (document.getElementById('cliente').value || '').trim().slice(0, 30);
+  const W = 800, M = 40;
+  const fecha = new Date().toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
+  const medir = document.createElement('canvas').getContext('2d');
+  medir.font = 'bold 36px Arial, sans-serif';
+  const filas = cuenta.map(l => ({ l, lineas: partir(medir, l.nombre, 470) }));
+  const altoFilas = filas.reduce((s, f) => s + f.lineas.length * 42 + 72, 0);
+  const H = 250 + altoFilas + 20 + 230 + 85;
+
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+  x.fillStyle = '#1E3A8A'; x.fillRect(0, 0, W, 150);
+  x.fillStyle = '#FBBF24'; x.font = 'bold 76px Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  x.fillText('Orientalito', W / 2, 98);
+  x.textAlign = 'left'; x.fillStyle = '#0F172A'; x.font = 'bold 38px Arial, sans-serif';
+  x.fillText(cliente ? 'Cliente: ' + cliente : 'Pedido', M, 195);
+  x.fillStyle = '#64748B'; x.font = '28px Arial, sans-serif'; x.fillText(fecha, M, 235);
+
+  let y = 250;
+  filas.forEach(({ l, lineas }) => {
+    const off = !!l.nohay, rowH = lineas.length * 42 + 72;
+    x.textAlign = 'left'; x.font = 'bold 36px Arial, sans-serif';
+    x.fillStyle = off ? '#94A3B8' : '#0F172A';
+    lineas.forEach((t, i) => {
+      x.fillText(t, M, y + 40 + i * 42);
+      if (off) x.fillRect(M, y + 28 + i * 42, x.measureText(t).width, 3);
+    });
+    x.font = '28px Arial, sans-serif'; x.fillStyle = '#64748B';
+    x.fillText(l.cant + ' × ' + LABEL[l.tipo] + ' ' + fmt(l.precio), M, y + lineas.length * 42 + 36);
+    x.textAlign = 'right';
+    if (off) { x.font = 'bold 36px Arial, sans-serif'; x.fillStyle = '#DC2626'; x.fillText('NO HAY', W - M, y + 40); }
+    else { x.font = 'bold 42px Arial, sans-serif'; x.fillStyle = '#15803D'; x.fillText(fmt(l.precio * l.cant), W - M, y + 40); }
+    x.fillStyle = '#E2E8F0'; x.fillRect(M, y + rowH - 8, W - 2 * M, 2);
+    y += rowH;
+  });
+
+  y += 20;
+  x.fillStyle = '#15803D'; rr(x, M, y, W - 2 * M, 230, 24);
+  x.fillStyle = '#FFFFFF'; x.textAlign = 'center';
+  x.font = 'bold 36px Arial, sans-serif'; x.fillText('TOTAL', W / 2, y + 55);
+  const txt = fmt(totalActual()); let fs = 120;
+  x.font = 'bold ' + fs + 'px Arial, sans-serif';
+  while (x.measureText(txt).width > W - 2 * M - 40 && fs > 40) { fs -= 4; x.font = 'bold ' + fs + 'px Arial, sans-serif'; }
+  x.fillText(txt, W / 2, y + 180);
+  x.fillStyle = '#64748B'; x.font = '30px Arial, sans-serif';
+  x.fillText('¡Gracias por su compra!', W / 2, y + 230 + 50);
+
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  const file = new File([blob], 'factura-orientalito.png', { type: 'image/png' });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Factura Orientalito' });
+      return;
+    }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  document.getElementById('imgF').src = URL.createObjectURL(blob);
+  document.getElementById('modalF').style.display = 'block';
 }
 function vaciar() {
   if (cuenta.length && !confirm('¿Vaciar la cuenta y empezar una nueva?')) return;
@@ -274,13 +368,13 @@ function renderLista() {
 
 async function actualizar() {
   const est = document.getElementById('estadoL');
-  est.style.color = '#6b5b53'; est.textContent = 'Actualizando...';
+  est.style.color = '#64748B'; est.textContent = 'Actualizando...';
   try {
     const lista = await (await fetch(URL_SCRIPT + '?accion=todos')).json();
     const nuevo = {}; lista.forEach(p => nuevo[p.codigo] = p);
     cache = nuevo; guardarCache();
     est.textContent = '';
-  } catch (e) { est.style.color = '#b00020'; est.textContent = 'Sin internet. Mostrando lo guardado en este teléfono.'; }
+  } catch (e) { est.style.color = '#DC2626'; est.textContent = 'Sin internet. Mostrando lo guardado en este teléfono.'; }
   renderLista();
 }
 
