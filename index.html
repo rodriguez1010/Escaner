@@ -173,7 +173,7 @@ function catDe(p) { const id = catMan[p.codigo] || autoCat(p); return CATS.find(
 // Verduras y frutas: se venden por libra (el precio "unidad" es por libra)
 function pesoTipo(p, t) { return GRANEL.includes(t) || (catDe(p).id === 'ver' && (t === 'unidad' || t === 'mayor') && !(num(p.libra) > 0)); }
 function etiqueta(p, t) { return GRANEL.includes(t) ? LABEL[t] : pesoTipo(p, t) ? (t === 'mayor' ? 'Mayor · lb' : 'Libra') : LABEL[t]; }
-function esPeso(l) { return esPeso(l) || !!l.peso; }
+function esPeso(l) { return GRANEL.includes(l.tipo) || !!l.peso; }
 let granel = {};
 try { granel = JSON.parse(localStorage.getItem('granel_v1') || '{}'); } catch (e) {}
 // Si la hoja todavía no tiene libra y quintal, se conservan los del teléfono
