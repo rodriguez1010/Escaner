@@ -99,7 +99,9 @@
     <div class="tg" id="totalGrande">C$ 0</div>
     <input id="cliente" placeholder="Nombre del cliente (opcional)">
     <div>
-      <button onclick="enviarFactura()">📲 Enviar factura</button>
+      <button onclick="enviarFactura(true)">📲 Enviar y nueva cuenta</button>
+      <button class="gris" onclick="enviarFactura(false)">📲 Solo enviar</button>
+      <button class="gris" onclick="cambiarTel()" id="bTel">📱 Teléfono</button>
       <button class="gris" onclick="vaciar()">🗑️ Vaciar</button>
     </div>
   </div>
@@ -233,16 +235,29 @@ function setTipo(t) {
 }
 
 // ---------- Total de la cuenta ----------
-function totalActual() { return cuenta.filter(l => !l.nohay).reduce((s, l) => s + l.precio * l.cant, 0); }
+function sub(l) {
+  if (l.monto > 0) return l.monto;
+  const v = l.precio * l.cant;
+  return GRANEL.includes(l.tipo) ? Math.round(v) : Math.round(v * 100) / 100;
+}
+function cantTxt(l) { return l.tipo === 'libra' ? l.cant + ' lb' : l.tipo === 'quintal' ? l.cant + ' qq' : l.cant + ' × ' + LABEL[l.tipo]; }
+function totalActual() { return cuenta.filter(l => !l.nohay).reduce((s, l) => s + sub(l), 0); }
 function actualizarBadge() {
   const n = cuenta.filter(l => !l.nohay).reduce((s, l) => s + (GRANEL.includes(l.tipo) ? 1 : l.cant), 0);
   document.getElementById('tTot').textContent = '🧾 Total' + (n ? ' (' + n + ')' : '');
 }
-function agregarAlTotal(p, tipo, cant = 1) {
+function agregarAlTotal(p, tipo, cant = 1, monto = 0) {
+  if (monto > 0) cant = 1;
   if (!(cant > 0)) { toast('Escribe la cantidad', true); return false; }
   const precio = num(p[tipo]);
   if (!(precio > 0)) { toast('Sin precio de ' + LABEL[tipo] + '<br>' + esc(p.nombre), true); return false; }
-  const l = cuenta.find(x => x.codigo === p.codigo && x.tipo === tipo);
+  if (monto > 0) {
+    cuenta.push({ codigo: p.codigo, nombre: p.nombre || '(sin nombre)', tipo, precio, cant: Math.round(monto / precio * 100) / 100, monto });
+    guardarCuenta(); actualizarBadge();
+    toast('✓ ' + esc(p.nombre) + ' · ' + fmt(monto) + '<br>Total: ' + fmt(totalActual()));
+    return true;
+  }
+  const l = cuenta.find(x => x.codigo === p.codigo && x.tipo === tipo && !x.monto);
   if (l) { l.cant = Math.round((l.cant + cant) * 100) / 100; l.precio = precio; }
   else cuenta.push({ codigo: p.codigo, nombre: p.nombre || '(sin nombre)', tipo, precio, cant });
   guardarCuenta(); actualizarBadge();
@@ -258,17 +273,22 @@ function renderTotal() {
     '<div class="qty"><button class="mini gris" data-i="' + i + '" data-d="-1">−</button><input class="qin" inputmode="decimal" data-q="' + i + '" value="' + l.cant + '">' +
     '<button class="mini" data-i="' + i + '" data-d="1">+</button>' +
     '<button class="mini ' + (off ? '' : 'gris') + '" style="font-size:15px" data-nh="' + i + '">' + (off ? 'Sí hay' : 'No hay') + '</button>' +
-    '<b class="sub">' + (off ? '—' : fmt(l.precio * l.cant)) + '</b></div></div>';
+    (off ? '<b class="sub">—</b>' : GRANEL.includes(l.tipo) ? '<span class="sub" style="font-size:16px">C$</span><input class="qin" inputmode="decimal" data-m="' + i + '" value="' + sub(l) + '" aria-label="Total C$">' : '<b class="sub">' + fmt(sub(l)) + '</b>') + '</div></div>';
   }).join('') || '<div class="card">Aún no hay productos. Escanea con "Sumar al total" o agrégalos desde la Lista.</div>';
   document.getElementById('totalGrande').textContent = fmt(totalActual());
   cont.querySelectorAll('button.mini[data-d]').forEach(b => b.onclick = () => {
-    const i = +b.dataset.i; cuenta[i].cant = Math.round((cuenta[i].cant + +b.dataset.d * (GRANEL.includes(cuenta[i].tipo) ? 0.5 : 1)) * 100) / 100;
+    const i = +b.dataset.i; delete cuenta[i].monto; cuenta[i].cant = Math.round((cuenta[i].cant + +b.dataset.d * (GRANEL.includes(cuenta[i].tipo) ? 0.5 : 1)) * 100) / 100;
     if (cuenta[i].cant <= 0) cuenta.splice(i, 1);
     guardarCuenta(); actualizarBadge(); renderTotal();
   });
   cont.querySelectorAll('input[data-q]').forEach(e => e.onchange = () => {
     const v = num(e.value);
-    if (v > 0) cuenta[+e.dataset.q].cant = v;
+    if (v > 0) { cuenta[+e.dataset.q].cant = v; delete cuenta[+e.dataset.q].monto; }
+    guardarCuenta(); actualizarBadge(); renderTotal();
+  });
+  cont.querySelectorAll('input[data-m]').forEach(e => e.onchange = () => {
+    const v = num(e.value), l = cuenta[+e.dataset.m];
+    if (v > 0) { l.monto = v; l.cant = Math.round(v / l.precio * 100) / 100; }
     guardarCuenta(); actualizarBadge(); renderTotal();
   });
   cont.querySelectorAll('button[data-nh]').forEach(b => b.onclick = () => {
@@ -292,8 +312,22 @@ function partir(ctx, texto, ancho) {
   if (actual) lineas.push(actual);
   return lineas.slice(0, 2);
 }
-async function enviarFactura() {
+function telId() { try { return localStorage.getItem('tel_v1') || ''; } catch (e) { return ''; } }
+function cambiarTel() {
+  const v = (prompt('Nombre o letra de ESTE teléfono (ej. A, B, Caja1). Cada teléfono debe tener uno distinto:', telId()) || '').trim().replace(/[^A-Za-z0-9]/g, '').slice(0, 6).toUpperCase();
+  if (v) { try { localStorage.setItem('tel_v1', v); } catch (e) {} }
+  const b = document.getElementById('bTel'); if (b) b.textContent = '📱 ' + (telId() || 'Teléfono');
+  return v;
+}
+function numFactura() {
+  let n = 0; try { n = (+localStorage.getItem('nfac_v1') || 0) + 1; } catch (e) {}
+  return { n, txt: telId() + '-' + String(n).padStart(4, '0') };
+}
+async function enviarFactura(limpiar) {
   if (!cuenta.length) { toast('Agrega productos primero', true); return; }
+  if (!telId() && !cambiarTel()) { toast('Escribe una letra o nombre para este teléfono', true); return; }
+  const nf = numFactura();
+  const ok = () => { try { localStorage.setItem('nfac_v1', nf.n); } catch (e) {} if (limpiar) { cuenta = []; guardarCuenta(); actualizarBadge(); renderTotal(); document.getElementById('cliente').value = ''; } };
   const cliente = (document.getElementById('cliente').value || '').trim().slice(0, 30);
   const W = 800, M = 40;
   const fecha = new Date().toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
@@ -313,6 +347,7 @@ async function enviarFactura() {
   x.textAlign = 'left'; x.fillStyle = '#0F172A'; x.font = 'bold 38px Arial, sans-serif';
   x.fillText(cliente ? 'Cliente: ' + cliente : 'Pedido', M, 195);
   x.fillStyle = '#64748B'; x.font = '28px Arial, sans-serif'; x.fillText(fecha, M, 235);
+  x.textAlign = 'right'; x.font = 'bold 30px Arial, sans-serif'; x.fillText('Factura ' + nf.txt, W - M, 235); x.textAlign = 'left';
 
   let y = 250;
   filas.forEach(({ l, lineas }) => {
@@ -324,10 +359,10 @@ async function enviarFactura() {
       if (off) x.fillRect(M, y + 28 + i * 42, x.measureText(t).width, 3);
     });
     x.font = '28px Arial, sans-serif'; x.fillStyle = '#64748B';
-    x.fillText(l.cant + ' × ' + LABEL[l.tipo] + ' ' + fmt(l.precio), M, y + lineas.length * 42 + 36);
+    x.fillText(cantTxt(l) + ' × ' + fmt(l.precio), M, y + lineas.length * 42 + 36);
     x.textAlign = 'right';
     if (off) { x.font = 'bold 36px Arial, sans-serif'; x.fillStyle = '#DC2626'; x.fillText('NO HAY', W - M, y + 40); }
-    else { x.font = 'bold 42px Arial, sans-serif'; x.fillStyle = '#15803D'; x.fillText(fmt(l.precio * l.cant), W - M, y + 40); }
+    else { x.font = 'bold 42px Arial, sans-serif'; x.fillStyle = '#15803D'; x.fillText(fmt(sub(l)), W - M, y + 40); }
     x.fillStyle = '#E2E8F0'; x.fillRect(M, y + rowH - 8, W - 2 * M, 2);
     y += rowH;
   });
@@ -348,9 +383,11 @@ async function enviarFactura() {
   try {
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
       await navigator.share({ files: [file], title: 'Factura Orientalito' });
+      ok();
       return;
     }
   } catch (e) { if (e && e.name === 'AbortError') return; }
+  ok();
   document.getElementById('imgF').src = URL.createObjectURL(blob);
   document.getElementById('modalF').style.display = 'block';
 }
@@ -481,10 +518,14 @@ function mostrar(p) {
     conPrecio(p).map(t =>
       '<div class="prow"><div class="precio"><small>' + LABEL[t] + '</small>' + esc(p[t]) + '</div>' +
       (GRANEL.includes(t) ? '<input class="qin" id="q_' + t + '" inputmode="decimal" value="1" aria-label="Cantidad">' : '') +
-      '<button class="add" data-t="' + t + '">➕ Sumar</button></div>').join('') +
+      '<button class="add" data-t="' + t + '">➕ Sumar</button></div>' +
+      (GRANEL.includes(t) ? '<div style="display:flex;gap:6px;padding:4px"><button class="gris" style="flex:1;margin:0" data-c="0.25" data-t="' + t + '">¼</button><button class="gris" style="flex:1;margin:0" data-c="0.5" data-t="' + t + '">½</button><button class="gris" style="flex:1;margin:0" data-c="1" data-t="' + t + '">1</button><button class="gris" style="flex:1;margin:0" data-c="2" data-t="' + t + '">2</button></div>' +
+        '<div class="prow" style="border-top:0"><input class="qin" style="width:130px" id="m_' + t + '" inputmode="decimal" placeholder="Total C$ (pesa)"><button class="add" data-m="' + t + '">💰 Sumar por total</button></div>' : '')).join('') +
     '<div><button class="gris" onclick="otro()">' + (vistaActual === 'lis' ? 'Volver a la lista' : 'Escanear otro') + '</button>' +
     '<button class="gris" id="edit">Editar</button></div></div>';
-  res.querySelectorAll('button.add').forEach(b => b.onclick = () => { const q = document.getElementById('q_' + b.dataset.t); if (agregarAlTotal(p, b.dataset.t, q ? num(q.value) : 1)) otro(); });
+  res.querySelectorAll('button.add[data-t]').forEach(b => b.onclick = () => { const q = document.getElementById('q_' + b.dataset.t); if (agregarAlTotal(p, b.dataset.t, q ? num(q.value) : 1)) otro(); });
+  res.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { if (agregarAlTotal(p, b.dataset.t, +b.dataset.c)) otro(); });
+  res.querySelectorAll('button[data-m]').forEach(b => b.onclick = () => { if (agregarAlTotal(p, b.dataset.m, 1, num(document.getElementById('m_' + b.dataset.m).value))) otro(); });
   document.getElementById('edit').onclick = () => formulario(p, 'Editar producto:');
   window.scrollTo(0, 0);
 }
